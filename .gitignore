@@ -4,3 +4,5 @@ package/
 *.zip
 shots/
 data/
+node_modules
+__pycache__/

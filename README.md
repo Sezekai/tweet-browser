@@ -10,7 +10,8 @@ A Windows app for browsing X (Twitter): live feeds, lists and profiles you can s
 - **Load more:** 100, 500, 2,000 or everything X will give, with progress and Stop. Sorting covers what is loaded.
 - **Best of all time** on a profile looks through all their posts with X's search.
 - **Like, bookmark, follow, mute, block.** It doesn't post, reply, quote or message.
-- **Save as** for pictures (full size) and videos (best quality).
+- **Save as** for pictures (full size) and videos (best quality), with X's own file names.
+- **Replies** open in a window over the feed, joined up as on X, with similar tweets kept separate.
 - **Files:** exports (.json, .html) and the full archive (.zip), as before.
 
 ## Install and update

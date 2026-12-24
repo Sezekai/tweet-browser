@@ -1,13 +1,14 @@
 'use strict';
 // A small stand-in for x.com, for tests only: same addresses, answers and button names, invented people.
 const http = require('http');
-const state = { likes: new Set(), hits: [], limit: false, refuse: false, slow: 0 };
+const state = { likes: new Set(), hits: [], limit: false, refuse: false, slow: 120, page: 1200, pages: 0 };
 const user = (h, i) => ({ result: { __typename: 'User', rest_id: String(900 + i), is_blue_verified: i % 2 === 0, core: { name: h.toUpperCase() + ' & co', screen_name: h, created_at: 'Sat Mar 04 10:00:00 +0000 2017' }, avatar: { image_url: '' }, legacy: { description: 'Bio of ' + h + ' <b>x</b>', followers_count: 1200 * (i + 1), friends_count: 88, statuses_count: 5400, entities: { description: { urls: [] } }, profile_banner_url: '' }, relationship_perspectives: { following: h === 'ann', muting: false } } });
 const PPL = ['ann', 'bob', 'cat', 'dan'];
+const user26 = (h) => { const u = user(h, 1).result; delete u.legacy; return { result: { ...u, profile_bio: { description: 'Bio of ' + h + ' <b>x</b>' }, relationship_counts: { followers: 2400, following: 88 }, tweet_counts: { tweets: 5400, media_tweets: 9 }, action_counts: { favorites_count: 7 }, banner: { image_url: 'https://pbs.twimg.com/profile_banners/1/2' }, website: { url: 'https://t.co/w' } } }; };
 function tweet(id, o = {}) {
   const i = id % 97, h = o.h || PPL[id % 4], host = 'http://' + state.host;
   const media = o.media === false ? [] : id % 3 === 0 ? [{ type: 'photo', url: 'https://t.co/p' + id, media_url_https: `${host}/media/${id}.jpg`, original_info: { width: 600, height: 400 + (id % 5) * 150 } }] : id % 7 === 0 ? [{ type: 'video', url: 'https://t.co/v' + id, media_url_https: `${host}/media/${id}.jpg`, original_info: { width: 400, height: 700 }, video_info: { variants: [{ content_type: 'application/x-mpegURL', url: 'x' }, { content_type: 'video/mp4', bitrate: 1, url: `${host}/low.mp4` }, { content_type: 'video/mp4', bitrate: 9, url: `${host}/media/${id}.mp4` }] } }] : [];
-  const l = { id_str: String(id), created_at: new Date(1.79e12 - id * 60000).toUTCString().replace(/^(\w+), (\d+) (\w+) (\d+) ([\d:]+) GMT$/, '$1 $3 $2 $5 +0000 $4'), full_text: `Tweet ${id} by @${h} &amp; friends` + media.map((m) => ' ' + m.url).join(''), favorite_count: (id * 7919) % 5000, retweet_count: i, reply_count: 3, quote_count: 1, bookmark_count: 2, favorited: state.likes.has(String(id)), bookmarked: false, entities: { urls: [], media }, extended_entities: media.length ? { media } : undefined };
+  const l = { id_str: String(id), created_at: new Date(1.79e12 - id * 60000).toUTCString().replace(/^(\w+), (\d+) (\w+) (\d+) ([\d:]+) GMT$/, '$1 $3 $2 $5 +0000 $4'), full_text: `Tweet ${id} by @${h} &amp; friends` + media.map((m) => ' ' + m.url).join(''), favorite_count: (id * 7919) % 5000, retweet_count: i, reply_count: 3, quote_count: 1, bookmark_count: 2, conversation_id_str: String(o.conv || id), in_reply_to_status_id_str: o.re, favorited: state.likes.has(String(id)), bookmarked: false, entities: { urls: [], media }, extended_entities: media.length ? { media } : undefined };
   const r = { __typename: 'Tweet', rest_id: String(id), core: { user_results: user(h, PPL.indexOf(h)) }, views: { count: String((id * 104729) % 90000) }, legacy: l };
   if (id % 11 === 0) r.note_tweet = { note_tweet_results: { result: { text: 'A long tweet '.repeat(40) + id, entity_set: { urls: [] } } } };
   if (id % 13 === 0) r.quoted_status_result = { result: tweet(id + 500000, { media: false }).result };
@@ -21,21 +22,33 @@ function timeline(base, cur, pages, o) {
   e.push({ entryId: 'cursor-top-1', content: { entryType: 'TimelineTimelineCursor', cursorType: 'Top', value: 't' } }, { entryId: 'cursor-bottom-1', content: { entryType: 'TimelineTimelineCursor', cursorType: 'Bottom', value: String(p + 1) } });
   return { data: { x: { timeline: { instructions: [{ type: 'TimelineClearCache' }, { type: 'TimelineAddEntries', entries: e }] } } } };
 }
+// Replies the way X sends them: earlier tweets, the tweet, conversations, a wrapped "more" marker, and "Discover more".
+function thread(f, cur) {
+  const p = Number(cur || 0), c = f - 1, one = (id, o) => ({ itemType: 'TimelineTweet', tweet_results: tweet(id, { nort: true, conv: c, ...o }) }), e = [];
+  if (!p) e.push({ entryId: 'tweet-' + c, content: { itemContent: one(c) } }, { entryId: 'tweet-' + f, content: { itemContent: one(f, { re: String(c) }) } });
+  if (p < 3) for (let i = 0; i < 8; i++) { const b = 600000 + p * 100 + i * 5; e.push({ entryId: 'conversationthread-' + b, content: { items: [b, b + 1].slice(0, i % 3 ? 1 : 2).map((x) => ({ entryId: 'c' + x, item: { itemContent: one(x, { re: String(f) }) } })).concat(i === 0 ? [{ entryId: 'm', item: { itemContent: { itemType: 'TimelineTimelineCursor', cursorType: 'ShowMore', value: 'z' } } }] : []) } }); }
+  if (p === 3) e.push({ entryId: 'tweetdetailrelatedtweets-9', content: { header: { text: 'Discover more' }, items: [700001, 700002].map((x) => ({ entryId: 'r' + x, item: { itemContent: one(x, { conv: x }) } })) } });
+  if (p < 3) e.push({ entryId: 'cursor-bottom-1', content: { entryType: 'TimelineTimelineItem', itemContent: { itemType: 'TimelineTimelineCursor', cursorType: p === 1 ? 'ShowMoreThreads' : 'Bottom', value: String(p + 1) } } });
+  return { data: { threaded_conversation_with_injections_v2: { instructions: [{ type: 'TimelineAddEntries', entries: e }] } } };
+}
 const page = `<!doctype html><meta charset=utf-8><title>X</title><style>article{height:300px;border:1px solid}</style><body><a data-testid="AppTabBar_Profile_Link"></a><div data-testid="primaryColumn"></div><div id="menu"></div><script>
 const $=s=>document.querySelector(s),col=$('[data-testid=primaryColumn]'),P=location.pathname,me=(document.cookie.match(/me=(\\w+)/)||[])[1];if(me)$('[data-testid=AppTabBar_Profile_Link]').href='/'+me;
 const api=(op,v,m)=>new Promise(r=>{const x=new XMLHttpRequest();x.open(m||'GET','/i/api/graphql/abc/'+op+'?variables='+encodeURIComponent(JSON.stringify(v)));x.onload=()=>r(x.status<400?JSON.parse(x.response):null);x.send()});
 const v1=(p)=>fetch('/i/api/1.1/'+p+'.json',{method:'POST'});
-let op,vars={},cur='',busy=false,end=false,seq=0;const list=document.createElement('div');
-async function load(){if(busy||end)return;busy=true;const q=seq;const j=await api(op,{...vars,cursor:cur||undefined});if(q!=seq)return;if(!j){busy=false;return}const e=JSON.stringify(j).match(/"cursorType":"Bottom","value":"(\\d+)"/);const n=(JSON.stringify(j).match(/"entryId":"tweet-/g)||[]).length;cur=e?e[1]:'';if(!n)end=true;list.insertAdjacentHTML('beforeend','<article>x</article>'.repeat(n));busy=false}
-function feed(o,v){op=o;vars=v||{};cur='';end=false;busy=false;seq++;list.innerHTML='';col.appendChild(list);load()}
-addEventListener('scroll',()=>{if(op&&scrollY+innerHeight>document.documentElement.scrollHeight-400)load()});
-let m;if(P=='/i/flow/login'){col.innerHTML='<button id=go>Log in</button>'}
-else if(P=='/home'){col.innerHTML='<div role=tablist><div role=tab aria-selected=true>For you</div><div role=tab aria-selected=false>Following</div></div>';const t=[...document.querySelectorAll('[role=tab]')];t.forEach((x,i)=>x.onclick=()=>{t.forEach(y=>y.setAttribute('aria-selected',y==x));feed(i?'HomeLatestTimeline':'HomeTimeline')});feed('HomeTimeline')}
+let op,vars={},cur='',busy=false,end=false,seq=0,press=false;const kept={};let list=document.createElement('div');
+async function load(){if(busy||end)return;busy=true;const q=seq,o=op;const j=await api(op,{...vars,cursor:cur||undefined});if(q!=seq)return;if(!j){busy=false;return}const S=JSON.stringify(j),e=S.match(/"cursorType":"(Bottom|ShowMoreThreads)","value":"(\\d+)"/);const n=(S.match(/"entryId":"(tweet-|conversationthread-)/g)||[]).length;cur=e?e[2]:'';press=!!e&&e[1]!='Bottom';if(!n||!cur)end=true;document.querySelectorAll('.pm').forEach(x=>x.remove());list.insertAdjacentHTML('beforeend','<article>x</article>'.repeat(n)+(press?'<div class=pm data-testid=cellInnerDiv><button onclick="press=false;load()">more</button></div>':''));busy=false}
+function feed(o,v){const k=o+JSON.stringify(v||{});seq++;busy=false;op=o;vars=v||{};press=false;if(kept[k]){({list,cur,end}=kept[k]);col.appendChild(list);return}cur='';end=false;list=document.createElement('div');kept[k]={list,get cur(){return this._c||''},end:false};col.appendChild(list);load().then(()=>{kept[k]={list,cur,end}})}
+addEventListener('scroll',()=>{if(op&&!press&&scrollY+innerHeight>document.documentElement.scrollHeight-400)load()});
+function route(){const P=location.pathname;let m;op=null;seq++;busy=false;col.innerHTML='';$('#menu').innerHTML='';
+if(P=='/i/flow/login'){col.innerHTML='<button id=go>Log in</button>'}
+else if(P=='/home'){col.innerHTML='<div role=tablist><div role=tab aria-selected=true>For you</div><div role=tab aria-selected=false>Following</div></div>';const t=[...document.querySelectorAll('[role=tab]')];t.forEach((x,i)=>x.onclick=()=>{t.forEach(y=>y.setAttribute('aria-selected',y==x));list.remove();feed(i?'HomeLatestTimeline':'HomeTimeline')});feed('HomeTimeline')}
+else if(P.startsWith('/settings'))col.textContent='settings';
 else if(m=P.match(/^\\/i\\/lists\\/(\\d+)/))feed('ListLatestTweetsTimeline',{listId:m[1]});
 else if(P=='/i/bookmarks')feed('Bookmarks');else if(P=='/search')feed('SearchTimeline',{rawQuery:new URLSearchParams(location.search).get('q')});
-else if(m=P.match(/^\\/i\\/status\\/(\\d+)/)){const id=m[1];feed('TweetDetail',{focalTweetId:id});setTimeout(()=>{const a=(i)=>'<article data-testid=tweet><a href="/ann/status/'+i+'"><time>now</time></a><button data-testid=like>like</button><button data-testid=bookmark>bm</button></article>';col.insertAdjacentHTML('afterbegin',a(1)+a(id));col.querySelectorAll('[data-testid=like]').forEach((b,i)=>b.onclick=async()=>{await api('FavoriteTweet',{tweet_id:i?id:'WRONG'},'POST')});col.querySelectorAll('[data-testid=bookmark]').forEach(b=>b.onclick=()=>api('CreateBookmark',{tweet_id:id},'POST'))},300)}
+else if(m=P.match(/^\\/(\\w+)\\/status\\/(\\d+)/)){const id=m[2];setTimeout(()=>{if(location.pathname!=P)return;const a=(i)=>'<article data-testid=tweet><a href="/ann/status/'+i+'"><time>now</time></a><button data-testid=like>like</button><button data-testid=bookmark>bm</button></article>';col.insertAdjacentHTML('afterbegin',a(1)+a(id));col.querySelectorAll('[data-testid=like]').forEach((b,i)=>b.onclick=async()=>{await api('FavoriteTweet',{tweet_id:i?id:'WRONG'},'POST')});col.querySelectorAll('[data-testid=bookmark]').forEach(b=>b.onclick=()=>api('CreateBookmark',{tweet_id:id},'POST'))},150);feed('TweetDetail',{focalTweetId:id})}
 else if(m=P.match(/^\\/(\\w+)\\/lists/))feed('ListsManagementPageTimeline');else if(m=P.match(/^\\/(\\w+)\\/likes/))feed('Likes');
-else if(m=P.match(/^\\/(\\w+)(\\/\\w+)?$/)){const h=m[1],k=m[2];col.innerHTML='<div data-testid=placementTracking><button data-testid="900-follow">Follow</button></div><button data-testid=userActions>...</button>';$('[data-testid$="-follow"]').onclick=()=>v1('friendships/create');$('[data-testid=userActions]').onclick=()=>{$('#menu').innerHTML='<div role=menu><div data-testid=mute>Mute</div><div data-testid=block>Block</div></div>';$('[data-testid=mute]').onclick=()=>v1('mutes/users/create');$('[data-testid=block]').onclick=()=>{$('#menu').innerHTML='<button data-testid=confirmationSheetConfirm>Block</button>';$('[data-testid=confirmationSheetConfirm]').onclick=()=>v1('blocks/create')}};api('UserByScreenName',{screen_name:h}).then(()=>feed(k=='/media'?'UserMedia':k=='/with_replies'?'UserTweetsAndReplies':'UserTweets',{h}))}
+else if(m=P.match(/^\\/(\\w+)(\\/\\w+)?$/)){const h=m[1],k=m[2];col.innerHTML='<div data-testid=UserName>'+h.toUpperCase()+'<br>@'+h+'</div><div data-testid=placementTracking><button data-testid="900-follow">Follow</button></div><button data-testid=userActions>...</button><div role=tablist><a role=tab href="/'+h+'">Posts</a><a role=tab href="/'+h+'/with_replies">Replies</a><a role=tab href="/'+h+'/reposts">Reposts</a><a role=tab href="/'+h+'/media">Media</a></div>';col.querySelectorAll('a[role=tab]')[2].onclick=e=>{e.preventDefault();list.remove();feed('UserRepostsTimeline',{h})};$('[data-testid$="-follow"]').onclick=()=>v1('friendships/create');$('[data-testid=userActions]').onclick=()=>{$('#menu').innerHTML='<div role=menu><div data-testid=mute>Mute</div><div data-testid=block>Block</div></div>';$('[data-testid=mute]').onclick=()=>v1('mutes/users/create');$('[data-testid=block]').onclick=()=>{$('#menu').innerHTML='<button data-testid=confirmationSheetConfirm>Block</button>';$('[data-testid=confirmationSheetConfirm]').onclick=()=>v1('blocks/create')}};api('UserByScreenName',{screen_name:h}).then(()=>{if(location.pathname==P&&!op)feed(k=='/with_replies'?'UserRepliesTimeline':'UserOriginalsTimeline',{h})})}}
+addEventListener('popstate',route);route();
 const go=$('#go');if(go)go.onclick=()=>{fetch('/login').then(()=>location.href='/home')};
 </script>`;
 function start(port = 0) {
@@ -55,16 +68,17 @@ function start(port = 0) {
       switch (op) {
         case 'HomeTimeline': return json(timeline(100000, v.cursor, 50)); case 'HomeLatestTimeline': return json(timeline(200000, v.cursor, 50));
         case 'ListLatestTweetsTimeline': return json(timeline(300000 + Number(v.listId) * 100, v.cursor, 4)); case 'Bookmarks': return json(timeline(400000, v.cursor, 2)); case 'Likes': return json(timeline(410000, v.cursor, 2));
-        case 'UserByScreenName': return json({ data: { user: user(v.screen_name, 1) } });
-        case 'UserTweets': case 'UserTweetsAndReplies': case 'UserMedia': return json(timeline(420000, v.cursor, 6)); case 'SearchTimeline': return json(timeline(430000, v.cursor, 3, { h: 'bob', nort: true }));
-        case 'TweetDetail': return json(timeline(440000, v.cursor, 1));
+        case 'UserByScreenName': return json({ data: { user: user26(v.screen_name) } });
+        case 'UserOriginalsTimeline': case 'UserRepliesTimeline': return json(timeline(420000, v.cursor, 6)); case 'SearchTimeline': return json(timeline(430000, v.cursor, 3, { h: 'bob', nort: true }));
+        case 'UserRepostsTimeline': return json(timeline(425000, v.cursor, 2));
+        case 'TweetDetail': return json(thread(Number(v.focalTweetId), v.cursor));
         case 'ListsManagementPageTimeline': return json({ data: { v: { timeline: { instructions: [{ type: 'TimelineAddEntries', entries: [{ entryId: 'list-mod', content: { items: ['Art & more', 'News'].map((n, i) => ({ entryId: 'l' + i, item: { itemContent: { itemType: 'TimelineTwitterList', list: { id_str: String(77 + i), name: n, member_count: 12 + i, mode: i ? 'Private' : 'Public', user_results: user('mainacct', 1) } } } })) } }] }] } } } });
         case 'FavoriteTweet': state.likes.add(v.tweet_id); return json({ data: { favorite_tweet: 'Done' } });
         default: return json({ data: {} });
       }
     }
-    r.writeHead(200, { 'content-type': 'text/html' }); r.end(page);
+    state.pages++; setTimeout(() => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(page); }, state.page);
   });
   return new Promise((res) => s.listen(port, '127.0.0.1', () => { state.host = 'localhost:' + s.address().port; res({ s, state }); }));
 }
-module.exports = { start, tweet, timeline, state };
+module.exports = { start, tweet, timeline, thread, user26, state };

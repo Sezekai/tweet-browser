@@ -1,12 +1,9 @@
-First version that browses X live. **This is a test version:** it has been tested against a stand-in for X, not X itself.
+Much faster, profiles fixed, and replies in a window like on X.
 
-- Two accounts, each with its own sign-in (A switches).
-- For you, Following, lists, bookmarks, likes, profiles, search and replies.
-- Sort by most liked, viewed, retweeted and more. Hide retweets (T), show only media, set a minimum of likes or views. Every list remembers its own.
-- "Best of all time" on profiles, and "Load more" with progress.
-- Like, bookmark, follow, mute and block.
-- Save as for pictures and videos: the button under a tweet, right-click, or D in the viewer.
-- Updates from inside the app.
-- Your files, themes, saved appearances and settings carry over.
+- **Speed:** X's website is no longer loaded again for every like, reply, list or profile. Likes, bookmarks and follows show at once and are sent in the background; if X refuses one, it's put back and you're told why. The app opens on the tweets from last time while it gets the newest.
+- **Replies:** click a tweet (or its replies button) to open it over the feed, with the tweet it answers above, joined-up replies below, and "More tweets like this" kept separate at the end. Sort replies by likes, views or newest. Your place in the feed is kept.
+- **Profiles work again.** X had renamed them. Followers, posts and the banner show too, and there's a Retweets tab.
+- **Saved files have X's own names,** and saving several to a folder leaves out the ones already there.
+- **Long conversations load to the end.** The app used to miss X's "there's more" marker.
 
-**To install:** download the zip below, unzip it, and run `Tweet Browser\App\Tweet Browser.exe`. Close the old version first.
+**To update:** press Updates in the side menu, or download the zip below and replace the old `Tweet Browser` folder.

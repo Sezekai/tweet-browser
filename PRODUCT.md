@@ -10,6 +10,7 @@
 
 - **Connection:** X's own website, signed in inside the app, because the official API can't like or follow and charges per tweet. The owner accepted that X's rules forbid automating its website and that an account could be suspended. Use stays low: one click is one action, one page at a time, with pauses.
 - **Saving** always asks where (Save as).
+- **Saved files keep X's own names,** so the same file is never saved twice under two names.
 - **Every feed and list remembers its own order and filters.**
 
 ## Where it differs from STANDARDS.md and DESIGN.md

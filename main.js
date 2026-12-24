@@ -86,9 +86,9 @@ on('x:signIn', (n) => live.signIn(n));
 on('x:signOut', (n) => live.signOut(n));
 on('x:show', (n, url) => live.show(n, url ? 'act' : 'feed', url));
 on('x:hide', () => live.hide());
-on('x:open', (n, f, token) => live.open(n, f, token));
-on('x:more', (n) => live.more(n));
-on('x:act', (n, what, id) => live.act(n, what, id));
+on('x:open', (n, f, token, fresh) => live.open(n, f, token, fresh));
+on('x:more', (n, kind) => live.more(n, kind));
+on('x:act', (n, what, id, h) => live.act(n, what, id, h));
 on('x:report', () => {
   const r = { app: app.getVersion(), electron: process.versions.electron, system: process.platform + ' ' + require('os').release(), ...live.report(), log: logLines.slice(-150) };
   clipboard.writeText('```json\n' + JSON.stringify(r, null, 1) + '\n```'); return true;
@@ -138,6 +138,13 @@ function startUpdates() {
   const auto = () => upCheck().catch((e) => log(e.message));
   setTimeout(auto, 6000); setInterval(auto, 12 * 3600e3); setTimeout(() => updater.finishOnStart(), 60e3);
 }
+// Likes show at once and are sent a moment later: closing waits (up to 15 seconds) until they're all sent.
+let leaving = false;
+app.on('before-quit', (e) => {
+  if (leaving || !live || !live.pending) return;
+  e.preventDefault(); leaving = true; if (WIN && !WIN.isDestroyed()) WIN.hide(); const t = Date.now();
+  const iv = setInterval(() => { if (!live.pending || Date.now() - t > 15000) { clearInterval(iv); app.quit(); } }, 100);
+});
 app.on('will-quit', () => { if (onQuit && upState === 'ready') try { updater.install({ restart: false }); } catch (e) { log('Update not installed: ' + e.message); } });
 
 // ---- test hooks for the build (nothing here runs normally) ----
@@ -165,6 +172,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   setUpLive(win);
+  win.on('close', (e) => { if (live && live.pending && !leaving) { e.preventDefault(); app.quit(); } });
   win.on('closed', () => { WIN = null; });
   win.loadFile(path.join(__dirname, 'web', 'index.html'));
   // Links open in your normal browser, never inside the app.

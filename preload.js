@@ -1,10 +1,10 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const call = (ch, ...a) => ipcRenderer.invoke(ch, ...a).then((r) => { if (r && r.ok) return r.v; throw new Error((r && r.error) || 'Something went wrong.'); });
-const EVENTS = ['x:state', 'x:signed', 'x:tweets', 'x:user', 'x:error', 'dl:progress', 'up:state'];
+const EVENTS = ['x:state', 'x:signed', 'x:tweets', 'x:user', 'x:error', 'dl:progress', 'dl:had', 'up:state'];
 contextBridge.exposeInMainWorld('xlive', {
   state: () => call('x:state'), signIn: (n) => call('x:signIn', n), signOut: (n) => call('x:signOut', n),
   show: (n, url) => call('x:show', n, url), hide: () => call('x:hide'),
-  open: (n, f, token) => call('x:open', n, f, token), more: (n) => call('x:more', n), act: (n, what, id) => call('x:act', n, what, id),
+  open: (n, f, token, fresh) => call('x:open', n, f, token, fresh), more: (n, kind) => call('x:more', n, kind), act: (n, what, id, h) => call('x:act', n, what, id, h),
   upInfo: () => call('up:info'), upCheck: () => call('up:check'), upDownload: () => call('up:download'), upCancel: () => call('up:cancel'), upInstall: (w) => call('up:install', w), upReport: () => call('up:report'),
   report: () => call('x:report'), openLog: () => call('log:open'),
   save: (items) => call('dl:save', items), stopSave: () => call('dl:stop'), saveText: (name, text) => call('dl:text', name, text),
