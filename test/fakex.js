@@ -1,0 +1,70 @@
+'use strict';
+// A small stand-in for x.com, for tests only: same addresses, answers and button names, invented people.
+const http = require('http');
+const state = { likes: new Set(), hits: [], limit: false, refuse: false, slow: 0 };
+const user = (h, i) => ({ result: { __typename: 'User', rest_id: String(900 + i), is_blue_verified: i % 2 === 0, core: { name: h.toUpperCase() + ' & co', screen_name: h, created_at: 'Sat Mar 04 10:00:00 +0000 2017' }, avatar: { image_url: '' }, legacy: { description: 'Bio of ' + h + ' <b>x</b>', followers_count: 1200 * (i + 1), friends_count: 88, statuses_count: 5400, entities: { description: { urls: [] } }, profile_banner_url: '' }, relationship_perspectives: { following: h === 'ann', muting: false } } });
+const PPL = ['ann', 'bob', 'cat', 'dan'];
+function tweet(id, o = {}) {
+  const i = id % 97, h = o.h || PPL[id % 4], host = 'http://' + state.host;
+  const media = o.media === false ? [] : id % 3 === 0 ? [{ type: 'photo', url: 'https://t.co/p' + id, media_url_https: `${host}/media/${id}.jpg`, original_info: { width: 600, height: 400 + (id % 5) * 150 } }] : id % 7 === 0 ? [{ type: 'video', url: 'https://t.co/v' + id, media_url_https: `${host}/media/${id}.jpg`, original_info: { width: 400, height: 700 }, video_info: { variants: [{ content_type: 'application/x-mpegURL', url: 'x' }, { content_type: 'video/mp4', bitrate: 1, url: `${host}/low.mp4` }, { content_type: 'video/mp4', bitrate: 9, url: `${host}/media/${id}.mp4` }] } }] : [];
+  const l = { id_str: String(id), created_at: new Date(1.79e12 - id * 60000).toUTCString().replace(/^(\w+), (\d+) (\w+) (\d+) ([\d:]+) GMT$/, '$1 $3 $2 $5 +0000 $4'), full_text: `Tweet ${id} by @${h} &amp; friends` + media.map((m) => ' ' + m.url).join(''), favorite_count: (id * 7919) % 5000, retweet_count: i, reply_count: 3, quote_count: 1, bookmark_count: 2, favorited: state.likes.has(String(id)), bookmarked: false, entities: { urls: [], media }, extended_entities: media.length ? { media } : undefined };
+  const r = { __typename: 'Tweet', rest_id: String(id), core: { user_results: user(h, PPL.indexOf(h)) }, views: { count: String((id * 104729) % 90000) }, legacy: l };
+  if (id % 11 === 0) r.note_tweet = { note_tweet_results: { result: { text: 'A long tweet '.repeat(40) + id, entity_set: { urls: [] } } } };
+  if (id % 13 === 0) r.quoted_status_result = { result: tweet(id + 500000, { media: false }).result };
+  if (id % 5 === 0 && !o.nort) return { result: { __typename: 'Tweet', rest_id: String(id + 900000), core: { user_results: user('ann', 0) }, legacy: { id_str: String(id + 900000), created_at: l.created_at, full_text: 'RT @' + h, entities: {}, retweeted_status_result: { result: r } } } };
+  return { result: id % 17 === 0 ? { __typename: 'TweetWithVisibilityResults', tweet: r } : r };
+}
+const ent = (id, o) => ({ entryId: 'tweet-' + id, content: { entryType: 'TimelineTimelineItem', itemContent: { itemType: 'TimelineTweet', tweet_results: tweet(id, o) } } });
+function timeline(base, cur, pages, o) {
+  const p = Number(cur || 0), e = []; if (p < pages) for (let i = 0; i < 20; i++) e.push(ent(base + p * 20 + i, o));
+  if (p === 0) e.splice(3, 0, { entryId: 'promoted-tweet-1', content: { itemContent: { promotedMetadata: {}, tweet_results: tweet(1) } } });
+  e.push({ entryId: 'cursor-top-1', content: { entryType: 'TimelineTimelineCursor', cursorType: 'Top', value: 't' } }, { entryId: 'cursor-bottom-1', content: { entryType: 'TimelineTimelineCursor', cursorType: 'Bottom', value: String(p + 1) } });
+  return { data: { x: { timeline: { instructions: [{ type: 'TimelineClearCache' }, { type: 'TimelineAddEntries', entries: e }] } } } };
+}
+const page = `<!doctype html><meta charset=utf-8><title>X</title><style>article{height:300px;border:1px solid}</style><body><a data-testid="AppTabBar_Profile_Link"></a><div data-testid="primaryColumn"></div><div id="menu"></div><script>
+const $=s=>document.querySelector(s),col=$('[data-testid=primaryColumn]'),P=location.pathname,me=(document.cookie.match(/me=(\\w+)/)||[])[1];if(me)$('[data-testid=AppTabBar_Profile_Link]').href='/'+me;
+const api=(op,v,m)=>new Promise(r=>{const x=new XMLHttpRequest();x.open(m||'GET','/i/api/graphql/abc/'+op+'?variables='+encodeURIComponent(JSON.stringify(v)));x.onload=()=>r(x.status<400?JSON.parse(x.response):null);x.send()});
+const v1=(p)=>fetch('/i/api/1.1/'+p+'.json',{method:'POST'});
+let op,vars={},cur='',busy=false,end=false,seq=0;const list=document.createElement('div');
+async function load(){if(busy||end)return;busy=true;const q=seq;const j=await api(op,{...vars,cursor:cur||undefined});if(q!=seq)return;if(!j){busy=false;return}const e=JSON.stringify(j).match(/"cursorType":"Bottom","value":"(\\d+)"/);const n=(JSON.stringify(j).match(/"entryId":"tweet-/g)||[]).length;cur=e?e[1]:'';if(!n)end=true;list.insertAdjacentHTML('beforeend','<article>x</article>'.repeat(n));busy=false}
+function feed(o,v){op=o;vars=v||{};cur='';end=false;busy=false;seq++;list.innerHTML='';col.appendChild(list);load()}
+addEventListener('scroll',()=>{if(op&&scrollY+innerHeight>document.documentElement.scrollHeight-400)load()});
+let m;if(P=='/i/flow/login'){col.innerHTML='<button id=go>Log in</button>'}
+else if(P=='/home'){col.innerHTML='<div role=tablist><div role=tab aria-selected=true>For you</div><div role=tab aria-selected=false>Following</div></div>';const t=[...document.querySelectorAll('[role=tab]')];t.forEach((x,i)=>x.onclick=()=>{t.forEach(y=>y.setAttribute('aria-selected',y==x));feed(i?'HomeLatestTimeline':'HomeTimeline')});feed('HomeTimeline')}
+else if(m=P.match(/^\\/i\\/lists\\/(\\d+)/))feed('ListLatestTweetsTimeline',{listId:m[1]});
+else if(P=='/i/bookmarks')feed('Bookmarks');else if(P=='/search')feed('SearchTimeline',{rawQuery:new URLSearchParams(location.search).get('q')});
+else if(m=P.match(/^\\/i\\/status\\/(\\d+)/)){const id=m[1];feed('TweetDetail',{focalTweetId:id});setTimeout(()=>{const a=(i)=>'<article data-testid=tweet><a href="/ann/status/'+i+'"><time>now</time></a><button data-testid=like>like</button><button data-testid=bookmark>bm</button></article>';col.insertAdjacentHTML('afterbegin',a(1)+a(id));col.querySelectorAll('[data-testid=like]').forEach((b,i)=>b.onclick=async()=>{await api('FavoriteTweet',{tweet_id:i?id:'WRONG'},'POST')});col.querySelectorAll('[data-testid=bookmark]').forEach(b=>b.onclick=()=>api('CreateBookmark',{tweet_id:id},'POST'))},300)}
+else if(m=P.match(/^\\/(\\w+)\\/lists/))feed('ListsManagementPageTimeline');else if(m=P.match(/^\\/(\\w+)\\/likes/))feed('Likes');
+else if(m=P.match(/^\\/(\\w+)(\\/\\w+)?$/)){const h=m[1],k=m[2];col.innerHTML='<div data-testid=placementTracking><button data-testid="900-follow">Follow</button></div><button data-testid=userActions>...</button>';$('[data-testid$="-follow"]').onclick=()=>v1('friendships/create');$('[data-testid=userActions]').onclick=()=>{$('#menu').innerHTML='<div role=menu><div data-testid=mute>Mute</div><div data-testid=block>Block</div></div>';$('[data-testid=mute]').onclick=()=>v1('mutes/users/create');$('[data-testid=block]').onclick=()=>{$('#menu').innerHTML='<button data-testid=confirmationSheetConfirm>Block</button>';$('[data-testid=confirmationSheetConfirm]').onclick=()=>v1('blocks/create')}};api('UserByScreenName',{screen_name:h}).then(()=>feed(k=='/media'?'UserMedia':k=='/with_replies'?'UserTweetsAndReplies':'UserTweets',{h}))}
+const go=$('#go');if(go)go.onclick=()=>{fetch('/login').then(()=>location.href='/home')};
+</script>`;
+function start(port = 0) {
+  let logins = 0;
+  const s = http.createServer((q, r) => {
+    const u = new URL(q.url, 'http://x'), json = (o, c = 200, h = {}) => { setTimeout(() => { r.writeHead(c, { 'content-type': 'application/json', ...h }); r.end(JSON.stringify(o)); }, state.slow); };
+    if (u.pathname === '/login') { logins++; const me = logins === 1 ? 'mainacct' : 'second'; r.writeHead(200, { 'set-cookie': ['auth_token=zz; HttpOnly; Path=/', `me=${me}; Path=/`] }); return r.end('ok'); }
+    if (u.pathname.startsWith('/media/')) {
+      if (u.pathname.endsWith('.mp4')) { r.writeHead(200, { 'content-type': 'video/mp4', 'content-length': 300000 }); return r.end(Buffer.alloc(300000, 1)); }
+      const hue = (parseInt(u.pathname.slice(7), 10) * 47) % 360; r.writeHead(200, { 'content-type': 'image/svg+xml' }); return r.end(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="500"><rect width="600" height="500" fill="hsl(${hue} 45% 40%)"/></svg>`);
+    }
+    const g = u.pathname.match(/graphql\/\w+\/(\w+)/) || u.pathname.match(/1\.1\/(.+)\.json/);
+    if (g) {
+      const op = g[1], v = JSON.parse(u.searchParams.get('variables') || '{}'); state.hits.push({ op, v, cookie: (q.headers.cookie || '').match(/me=(\w+)/)?.[1] });
+      if (state.limit) return json({ errors: [{ message: 'Rate limit' }] }, 429, { 'x-rate-limit-reset': String(Math.floor(Date.now() / 1000) + 600) });
+      if (state.refuse) return json({ errors: [{ message: 'You are unable to do that.' }] });
+      switch (op) {
+        case 'HomeTimeline': return json(timeline(100000, v.cursor, 50)); case 'HomeLatestTimeline': return json(timeline(200000, v.cursor, 50));
+        case 'ListLatestTweetsTimeline': return json(timeline(300000 + Number(v.listId) * 100, v.cursor, 4)); case 'Bookmarks': return json(timeline(400000, v.cursor, 2)); case 'Likes': return json(timeline(410000, v.cursor, 2));
+        case 'UserByScreenName': return json({ data: { user: user(v.screen_name, 1) } });
+        case 'UserTweets': case 'UserTweetsAndReplies': case 'UserMedia': return json(timeline(420000, v.cursor, 6)); case 'SearchTimeline': return json(timeline(430000, v.cursor, 3, { h: 'bob', nort: true }));
+        case 'TweetDetail': return json(timeline(440000, v.cursor, 1));
+        case 'ListsManagementPageTimeline': return json({ data: { v: { timeline: { instructions: [{ type: 'TimelineAddEntries', entries: [{ entryId: 'list-mod', content: { items: ['Art & more', 'News'].map((n, i) => ({ entryId: 'l' + i, item: { itemContent: { itemType: 'TimelineTwitterList', list: { id_str: String(77 + i), name: n, member_count: 12 + i, mode: i ? 'Private' : 'Public', user_results: user('mainacct', 1) } } } })) } }] }] } } } });
+        case 'FavoriteTweet': state.likes.add(v.tweet_id); return json({ data: { favorite_tweet: 'Done' } });
+        default: return json({ data: {} });
+      }
+    }
+    r.writeHead(200, { 'content-type': 'text/html' }); r.end(page);
+  });
+  return new Promise((res) => s.listen(port, '127.0.0.1', () => { state.host = 'localhost:' + s.address().port; res({ s, state }); }));
+}
+module.exports = { start, tweet, timeline, state };

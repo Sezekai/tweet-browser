@@ -1,0 +1,92 @@
+name: Build and release Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: npm ci && node node_modules/electron/install.js
+
+      - name: Unit tests
+        run: npm test
+
+      # The real app on real Windows, against the stand-in for X (test/fakex.js).
+      - name: Full test of the app
+        shell: pwsh
+        run: |
+          pip install playwright
+          $t = "$env:RUNNER_TEMP\ui"; New-Item -ItemType Directory -Force "$t\data", "$t\save", "$t\shots" | Out-Null
+          $env:TB_DATA = "$t\data"; $env:TB_X_ORIGIN = "http://localhost:8770"; $env:TB_MEDIA_HOST = "localhost:8770"; $env:TB_TEST_SAVE = "$t\save"
+          $fake = Start-Process node -ArgumentList "test/serve.js", "8770" -PassThru -NoNewWindow
+          $app = Start-Process "node_modules\electron\dist\electron.exe" -ArgumentList ".", "--remote-debugging-port=9333" -PassThru
+          Start-Sleep 12
+          $env:PYTHONIOENCODING = "utf-8"
+          python test/ui.py 9333 8770 "$t\shots"
+          $code = $LASTEXITCODE
+          Get-Content "$t\data\logs\tweet-browser.log"
+          Get-ChildItem "$t\save"
+          Stop-Process -Id $app.Id, $fake.Id -Force -ErrorAction SilentlyContinue
+          exit $code
+
+      - name: Build the program folder
+        shell: bash
+        run: |
+          npx @electron/packager . "Tweet Browser" --platform=win32 --arch=x64 --out=dist --overwrite --asar --prune=true --icon=icon.ico --ignore="^/(test|tools|dist|package|\.github|.*\.md)($|/)"
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $pkg = "package\Tweet Browser\App"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Copy-Item "dist\Tweet Browser-win32-x64\*" $pkg -Recurse
+          Copy-Item "tools\updates\apply-update.ps1" $pkg
+          $info = [ordered]@{ schema = 1; id = "tweet-browser"; name = "Tweet Browser"; version = $v; repo = "Sezekai/tweet-browser"; exe = "Tweet Browser.exe";
+            quitArg = "--quit"; windowsAsset = "-windows.zip"; androidAsset = ""; androidPackage = ""; processNames = @() }
+          [IO.File]::WriteAllText((Join-Path (Resolve-Path $pkg) "app-info.json"), ($info | ConvertTo-Json))
+          Compress-Archive -Path "package\Tweet Browser" -DestinationPath "Tweet-Browser-v$v-windows.zip"
+          Get-Item "Tweet-Browser-v$v-windows.zip" | Format-List Name, Length
+
+      - name: Start the packaged app
+        shell: pwsh
+        run: |
+          $env:TB_DATA = "$env:RUNNER_TEMP\start"
+          $p = Start-Process "package\Tweet Browser\App\Tweet Browser.exe" -ArgumentList "--selftest" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "It didn't finish"; exit 1 }
+          Get-Content "$env:RUNNER_TEMP\start\logs\selftest.txt"
+          exit $p.ExitCode
+
+      - name: Test updating from inside the app, and --quit
+        shell: pwsh
+        run: ./tools/updates/test-update.ps1 -Package "package\Tweet Browser" -Zip "Tweet-Browser-v${{ steps.ver.outputs.version }}-windows.zip" -Version "${{ steps.ver.outputs.version }}" -Exe "Tweet Browser.exe" -Prefix "TB"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Tweet Browser v${{ steps.ver.outputs.version }}
+          body_path: release-notes.md
+          files: Tweet-Browser-v${{ steps.ver.outputs.version }}-windows.zip
+          overwrite_files: true

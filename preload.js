@@ -1,0 +1,28 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const call = (ch, ...a) => ipcRenderer.invoke(ch, ...a).then((r) => { if (r && r.ok) return r.v; throw new Error((r && r.error) || 'Something went wrong.'); });
+const EVENTS = ['x:state', 'x:signed', 'x:tweets', 'x:user', 'x:error', 'dl:progress', 'up:state'];
+contextBridge.exposeInMainWorld('xlive', {
+  state: () => call('x:state'), signIn: (n) => call('x:signIn', n), signOut: (n) => call('x:signOut', n),
+  show: (n, url) => call('x:show', n, url), hide: () => call('x:hide'),
+  open: (n, f, token) => call('x:open', n, f, token), more: (n) => call('x:more', n), act: (n, what, id) => call('x:act', n, what, id),
+  upInfo: () => call('up:info'), upCheck: () => call('up:check'), upDownload: () => call('up:download'), upCancel: () => call('up:cancel'), upInstall: (w) => call('up:install', w), upReport: () => call('up:report'),
+  report: () => call('x:report'), openLog: () => call('log:open'),
+  save: (items) => call('dl:save', items), stopSave: () => call('dl:stop'), saveText: (name, text) => call('dl:text', name, text),
+  on: (ch, fn) => { if (EVENTS.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d)); }
+});
+contextBridge.exposeInMainWorld('native', {
+  cachePath: () => ipcRenderer.invoke('cache:path'),
+  cacheRead: () => ipcRenderer.invoke('cache:read'),
+  cacheWrite: (t) => ipcRenderer.invoke('cache:write', t),
+  fxFetch: (u) => ipcRenderer.invoke('fx:fetch', u),
+  getLast: () => ipcRenderer.invoke('last:get'),
+  setLast: (p) => ipcRenderer.invoke('last:set', p),
+  readFile: (p) => ipcRenderer.invoke('file:read', p),
+  recentGet: () => ipcRenderer.invoke('recent:get'),
+  recentAdd: (p) => ipcRenderer.invoke('recent:add', p),
+  recentRemove: (p) => ipcRenderer.invoke('recent:remove', p),
+  recentClear: () => ipcRenderer.invoke('recent:clear'),
+  fsGet: () => ipcRenderer.invoke('win:fs:get'),
+  fsSet: (on) => ipcRenderer.invoke('win:fs:set', on),
+  pathOf: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch { return ''; } }
+});

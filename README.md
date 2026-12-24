@@ -1,0 +1,37 @@
+# Tweet Browser
+
+A Windows app for browsing X (Twitter): live feeds, lists and profiles you can sort and filter, beside your own exports and archives.
+
+## What it does
+
+- **Two accounts,** each with its own separate sign-in. A switches.
+- **For you, Following, your lists, bookmarks, likes, profiles, search and replies.**
+- **Sort** by X's order, newest, most liked, retweeted, viewed, replied or bookmarked. **Filter** by retweets, media, photos, videos, replies, quotes, minimum likes or views, date and words. Each feed and each list remembers its own.
+- **Load more:** 100, 500, 2,000 or everything X will give, with progress and Stop. Sorting covers what is loaded.
+- **Best of all time** on a profile looks through all their posts with X's search.
+- **Like, bookmark, follow, mute, block.** It doesn't post, reply, quote or message.
+- **Save as** for pictures (full size) and videos (best quality).
+- **Files:** exports (.json, .html) and the full archive (.zip), as before.
+
+## Install and update
+
+1. Download `Tweet-Browser-v<version>-windows.zip` from the [latest release](https://github.com/Sezekai/tweet-browser/releases/latest) and unzip it where you keep your apps.
+2. Run `Tweet Browser\App\Tweet Browser.exe`. No install, no admin rights.
+3. **Updating:** press Update in the side menu. It asks first, shows the download, then restarts.
+
+## How it connects
+
+You sign in on X's own page inside the app. That page then runs out of sight, and the app reads the answers it receives. Buttons here press the page's own buttons, once per click.
+X's rules forbid automating its website, and an account can be suspended for it. Changes X makes can also break parts of the app.
+
+## Where things live
+
+`%APPDATA%\Tweet Browser`: sign-ins, settings, the tweet details cache (`tweet-browser-cache.json`), themes and `logs`. The logs hold no tweets, names or passwords.
+
+## For the developer
+
+`npm install`, `npm start`, `npm test`. The full test runs the real app against a stand-in for X: `node test/serve.js 8770`, start the app with `TB_DATA`, `TB_X_ORIGIN=http://localhost:8770`, `TB_MEDIA_HOST=localhost:8770`, `TB_TEST_SAVE` and `--remote-debugging-port=9333`, then `python3 test/ui.py 9333 8770 <folder for screenshots>`.
+
+- `main.js`, `preload.js`: the window and the safe bridge to it
+- `lib/xlive.js`: accounts and X's hidden pages · `lib/xparse.js`: reads X's answers · `lib/save.js`: Save as
+- `web/index.html`: the tweets, viewer, themes and files · `web/live.js`, `web/live.css`: filters and the live side

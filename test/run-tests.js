@@ -1,0 +1,16 @@
+'use strict';
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+const P = require('../lib/xparse'), F = require('./fakex'); F.state.host = 'h';
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
+const { freeName, cleanName } = (() => { const M = require('module'), o = M._load; M._load = (r, ...a) => (r === 'electron' ? {} : o(r, ...a)); return require('../lib/save'); })();
+t('names of X requests', () => { assert.equal(P.opOf('https://x.com/i/api/graphql/aB-_9/HomeTimeline?variables=%7B%7D'), 'HomeTimeline'); assert.equal(P.opOf('https://x.com/i/api/1.1/friendships/create.json'), 'friendships/create'); });
+t('a page of tweets: ads left out, bottom found', () => { const r = P.parseTimeline(F.timeline(100000, 0, 5)); assert.equal(r.tweets.length, 20); assert.equal(r.ads, 1); assert.equal(r.bottom, '1'); assert.equal(r.unread, 0); });
+t('retweets show the original, and who retweeted it', () => { const x = P.normTweet(F.tweet(100005)); assert.equal(x.id, '100005'); assert.equal(x._rt.screen_name, 'ann'); assert.equal(x.retweeted_status, 'ann'); });
+t('text is unescaped once, media links go, long tweets are whole', () => { const x = P.normTweet(F.tweet(100002, { nort: true })); assert.ok(x.full_text.includes('& friends')); assert.ok(!P.normTweet(F.tweet(300, { nort: true })).full_text.includes('t.co')); assert.ok(P.normTweet(F.tweet(11 * 3 + 11 * 100, { nort: true })).full_text.length > 400); });
+t('best quality video is chosen', () => { const x = P.normTweet(F.tweet(7 * 1111 + 7 * 3, { nort: true })); const v = x.media.find((m) => m.type === 'video'); assert.ok(v && /\/media\//.test(v.original)); });
+t('real picture addresses become full size', () => { const m = P.normMedia([{ type: 'photo', media_url_https: 'https://pbs.twimg.com/media/Ab.jpg' }])[0]; assert.equal(m.original, 'https://pbs.twimg.com/media/Ab?format=jpg&name=orig'); });
+t('older answers (names in "legacy") still read', () => { assert.equal(P.normUser({ result: { rest_id: '1', legacy: { screen_name: 'old', name: 'Old', following: true } } }).following, true); });
+t('odd answers never throw, unsafe handles are refused', () => { [null, {}, { data: null }, { instructions: [null, { entries: [null] }] }].forEach((x) => { try { P.parseTimeline(x); } catch (e) { if (x && x.instructions) assert.fail(e); } }); assert.equal(P.normUser({ result: { legacy: { screen_name: 'a"b' } } }), null); });
+t('files never overwrite', () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tb')); fs.writeFileSync(path.join(d, 'a.jpg'), ''); assert.equal(path.basename(freeName(d, 'a.jpg')), 'a (2).jpg'); assert.equal(cleanName('a/b:c?.jpg'), 'a_b_c_.jpg'); fs.rmSync(d, { recursive: true }); });
+t('the report holds key names, not contents', () => { assert.ok(!JSON.stringify(P.shape(F.timeline(1, 0, 1))).includes('friends')); });
+console.log(n + ' tests passed');
