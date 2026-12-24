@@ -17,7 +17,7 @@ async def main():
             if ui: break
             await asyncio.sleep(.3)
         errs=[]; ui.on('pageerror',lambda e:errs.append(str(e)))
-        E=ui.evaluate
+        E=ui.evaluate; await ui.set_viewport_size({'width':1360,'height':900})
         async def until(js,s=15):
             for _ in range(int(s*5)):
                 try:
