@@ -1,9 +1,10 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const call = (ch, ...a) => ipcRenderer.invoke(ch, ...a).then((r) => { if (r && r.ok) return r.v; throw new Error((r && r.error) || 'Something went wrong.'); });
-const EVENTS = ['x:state', 'x:signed', 'x:tweets', 'x:user', 'x:error', 'dl:progress', 'dl:had', 'up:state'];
+const EVENTS = ['x:state', 'x:signed', 'x:tweets', 'x:user', 'x:error', 'dl:progress', 'dl:had', 'dl:saved', 'dl:failed', 'win:full', 'up:state'];
 contextBridge.exposeInMainWorld('xlive', {
   state: () => call('x:state'), signIn: (n) => call('x:signIn', n), signOut: (n) => call('x:signOut', n),
-  show: (n, url) => call('x:show', n, url), hide: () => call('x:hide'),
+  show: (n, url, why) => call('x:show', n, url, why), expand: (n, id) => call('x:expand', n, id), web: (url, behind) => call('web:open', url, behind), bar: (a, b) => call('win:bar', a, b), full: () => call('win:full'),
+  dlList: () => call('dl:list'), dlOpen: (p) => call('dl:open', p), dlFolder: (p) => call('dl:folder', p), dlForget: (p) => call('dl:forget', p), hide: () => call('x:hide'),
   open: (n, f, token, fresh) => call('x:open', n, f, token, fresh), more: (n, kind) => call('x:more', n, kind), act: (n, what, id, h) => call('x:act', n, what, id, h),
   upInfo: () => call('up:info'), upCheck: () => call('up:check'), upDownload: () => call('up:download'), upCancel: () => call('up:cancel'), upInstall: (w) => call('up:install', w), upReport: () => call('up:report'),
   report: () => call('x:report'), openLog: () => call('log:open'),

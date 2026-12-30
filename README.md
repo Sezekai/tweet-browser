@@ -5,14 +5,16 @@ A Windows app for browsing X (Twitter): live feeds, lists and profiles you can s
 ## What it does
 
 - **Two accounts,** each with its own separate sign-in. A switches.
-- **For you, Following, your lists, bookmarks, likes, profiles, search and replies.**
+- **For you, Following, your lists, Explore, bookmarks, likes, profiles, search and replies.**
+- **Tabs:** middle-click a tweet, name or tag. **Tweets open** in a popup or a side panel (P switches).
 - **Sort** by X's order, newest, most liked, retweeted, viewed, replied or bookmarked. **Filter** by retweets, media, photos, videos, replies, quotes, minimum likes or views, date and words. Each feed and each list remembers its own.
 - **Load more:** 100, 500, 2,000 or everything X will give, with progress and Stop. Sorting covers what is loaded.
 - **Best of all time** on a profile looks through all their posts with X's search.
 - **Like, bookmark, follow, mute, block.** It doesn't post, reply, quote or message.
-- **Save as** for pictures (full size) and videos (best quality), with X's own file names.
-- **Replies** open in a window over the feed, joined up as on X, with similar tweets kept separate.
-- **Files:** exports (.json, .html) and the full archive (.zip), as before.
+- **Save as** for pictures (full size) and videos (best quality), with X's own file names. GIFs are saved as real .gif files. **Downloads** keeps the history.
+- **Problems** lists anything that didn't work, what it was about and why, with Try again.
+- **Replies** are joined up as on X, with similar tweets kept separate.
+- **Archive:** exports (.json, .html) and the full archive (.zip), as before.
 
 ## Install and update
 
@@ -34,5 +36,5 @@ X's rules forbid automating its website, and an account can be suspended for it.
 `npm install`, `npm start`, `npm test`. The full test runs the real app against a stand-in for X: `node test/serve.js 8770`, start the app with `TB_DATA`, `TB_X_ORIGIN=http://localhost:8770`, `TB_MEDIA_HOST=localhost:8770`, `TB_TEST_SAVE` and `--remote-debugging-port=9333`, then `python3 test/ui.py 9333 8770 <folder for screenshots>`.
 
 - `main.js`, `preload.js`: the window and the safe bridge to it
-- `lib/xlive.js`: accounts and X's hidden pages · `lib/xparse.js`: reads X's answers · `lib/save.js`: Save as
+- `lib/xlive.js`: accounts and X's hidden pages · `lib/xparse.js`: reads X's answers · `lib/save.js`, `web/gif.html`: Save as, GIFs and the download history (GIF writing by [gifenc](https://github.com/mattdesl/gifenc), MIT)
 - `web/index.html`: the tweets, viewer, themes and files · `web/live.js`, `web/live.css`: filters and the live side

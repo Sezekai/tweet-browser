@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, shell, Menu, net, dialog, clipboard } = require('electron');
 const { XLive } = require('./lib/xlive');
-const { Saver } = require('./lib/save');
+const { Saver, GifMaker } = require('./lib/save');
 const { AppUpdater, newer } = require('./lib/app-updater');
 const path = require('path');
 const fs = require('fs');
@@ -78,13 +78,14 @@ function setUpLive(win) {
   // Tests can't press buttons in a Windows dialog, so they name the folder instead.
   const testDir = app.isPackaged ? '' : process.env.TB_TEST_SAVE;
   const dlg = !testDir ? dialog : { showSaveDialog: async (_w, o) => ({ filePath: path.join(testDir, path.basename(o.defaultPath)) }), showOpenDialog: async () => ({ filePaths: [testDir] }) };
-  saver = new Saver({ win: () => WIN, dialog: dlg, shell, net, send, log, testHosts: app.isPackaged ? '' : process.env.TB_MEDIA_HOST,
+  saver = new Saver({ gif: new GifMaker(BrowserWindow), histFile: path.join(DIR, 'downloads.json'), win: () => WIN, dialog: dlg, shell, net, send, log, testHosts: app.isPackaged ? '' : process.env.TB_MEDIA_HOST,
     folder: (d) => { const s = readSettings(); if (d === undefined) return s.saveFolder || app.getPath('downloads'); s.saveFolder = d; writeAtomic(settingsFile(), JSON.stringify(s)); } });
 }
 on('x:state', () => live.state());
 on('x:signIn', (n) => live.signIn(n));
 on('x:signOut', (n) => live.signOut(n));
-on('x:show', (n, url) => live.show(n, url ? 'act' : 'feed', url));
+on('x:show', (n, url, why) => live.show(n, url, why));
+on('x:expand', (n, id) => live.expand(n, String(id)));
 on('x:hide', () => live.hide());
 on('x:open', (n, f, token, fresh) => live.open(n, f, token, fresh));
 on('x:more', (n, kind) => live.more(n, kind));
@@ -96,6 +97,23 @@ on('x:report', () => {
 on('log:open', () => shell.openPath(path.join(DIR, 'logs')));
 on('dl:save', (items) => saver.save(items));
 on('dl:stop', () => saver.stop());
+on('dl:list', () => saver.history());
+on('dl:open', (p) => shell.openPath(saver.known(p)).then((e) => { if (e) throw new Error(e); }));
+on('dl:folder', (p) => shell.showItemInFolder(saver.known(p)));
+on('dl:forget', (p) => saver.forget(p));
+// Opens a page in the normal browser. In the background: Windows brings the browser forward, so this window takes its place back.
+on('web:open', (url, behind) => {
+  const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw new Error('That is not a web address.');
+  if (behind && WIN) { const back = () => setTimeout(() => { if (WIN && !WIN.isDestroyed()) { WIN.setAlwaysOnTop(true); WIN.focus(); WIN.setAlwaysOnTop(false); } }, 120); WIN.once('blur', back); setTimeout(() => WIN && !WIN.isDestroyed() && WIN.removeListener('blur', back), 2500); }
+  return shell.openExternal(u.href, { activate: !behind });
+});
+// The window's own top strip takes the theme's colours.
+on('win:bar', (color, symbolColor) => {
+  if (!/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(symbolColor)) return;
+  try { WIN.setTitleBarOverlay({ color, symbolColor, height: 36 }); WIN.setBackgroundColor(color); } catch {}
+  const s = readSettings(); if (!s.bar || s.bar[0] !== color || s.bar[1] !== symbolColor) { s.bar = [color, symbolColor]; writeAtomic(settingsFile(), JSON.stringify(s)); }
+});
+on('win:full', () => !!WIN && WIN.isFullScreen());
 on('dl:text', (name, text) => saver.text(name, text));
 
 // ---- updates (app-standards updates kit 1.2) ----
@@ -166,14 +184,18 @@ function selfTestStart() {
 }
 
 function createWindow() {
+  const bar = readSettings().bar || ['#0e1013', '#e8eaed'];
   const win = WIN = new BrowserWindow({
+    titleBarStyle: 'hidden', titleBarOverlay: { color: bar[0], symbolColor: bar[1], height: 36 },
     icon: path.join(__dirname, 'icon.png'),
-    width: 1360, height: 900, backgroundColor: '#f6f5f1', autoHideMenuBar: true, title: 'Tweet Browser',
+    width: 1360, height: 900, minWidth: 480, minHeight: 400, backgroundColor: bar[0], autoHideMenuBar: true, title: 'Tweet Browser',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   setUpLive(win);
   win.on('close', (e) => { if (live && live.pending && !leaving) { e.preventDefault(); app.quit(); } });
-  win.on('closed', () => { WIN = null; });
+  win.on('closed', () => { WIN = null; live.end(); saver.gif.end(); });
+  ['enter-full-screen', 'leave-full-screen'].forEach((e) => win.on(e, () => { send('win:full', win.isFullScreen()); live.layout(); }));
+
   win.loadFile(path.join(__dirname, 'web', 'index.html'));
   // Links open in your normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });

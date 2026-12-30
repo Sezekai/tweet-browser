@@ -12,6 +12,10 @@
 - **Saving** always asks where (Save as).
 - **Saved files keep X's own names,** so the same file is never saved twice under two names.
 - **Every feed and list remembers its own order and filters.**
+- **Going back puts the tweet exactly where it was,** from the viewer, a popup, the side panel or another tab.
+- **Archive tweets can't be liked or bookmarked,** and archive-only controls show only on the Archive page.
+- **X's hidden pages draw to memory, never on screen.** One visible dot could round away at 125% scaling, and Windows then slowed X to 2 frames a second.
+- **No generic errors:** each names the tweet or person, the reason, and can be tried again.
 
 ## Where it differs from STANDARDS.md and DESIGN.md
 

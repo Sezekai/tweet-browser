@@ -1,9 +1,16 @@
-Much faster, profiles fixed, and replies in a window like on X.
+Faster, tabs, a side panel, Explore, and the loading problems fixed.
 
-- **Speed:** X's website is no longer loaded again for every like, reply, list or profile. Likes, bookmarks and follows show at once and are sent in the background; if X refuses one, it's put back and you're told why. The app opens on the tweets from last time while it gets the newest.
-- **Replies:** click a tweet (or its replies button) to open it over the feed, with the tweet it answers above, joined-up replies below, and "More tweets like this" kept separate at the end. Sort replies by likes, views or newest. Your place in the feed is kept.
-- **Profiles work again.** X had renamed them. Followers, posts and the banner show too, and there's a Retweets tab.
-- **Saved files have X's own names,** and saving several to a folder leaves out the ones already there.
-- **Long conversations load to the end.** The app used to miss X's "there's more" marker.
+- **Why it was slow:** with Windows display scaling at 125%, X's hidden page was slowed to 2 frames a second. It now runs at full speed at any scaling. Opening and closing tweets is about 6 times quicker too.
+- **Loading:** no more loading bar when there's nothing left, or left over from the page before. "Show more replies" loads them right there.
+- **Tabs:** middle-click a tweet, name or tag, or right-click and choose Open in a new tab. Ctrl+Tab switches, Ctrl+W closes.
+- **Side panel:** tweets can open on the right instead of in a popup (button at the top, or P).
+- **Going back** from a picture, popup or tab puts you exactly where you were. The mouse's back button closes one thing at a time.
+- **Viewer:** shows replies, likes, bookmarks and views, and you can like and bookmark there.
+- **More than 4 pictures** in a tweet all show.
+- **Explore,** with what's trending.
+- **GIFs save as .gif,** and Downloads shows everything you've saved.
+- **Problems** lists what didn't work, which tweet or person it was about, and why, with Try again.
+- **Browser button** on every tweet and page. Middle-click opens it in the background.
+- Red hearts and blue bookmarks, filled in. Buttons light up under the mouse. The top strip matches your theme. Files is now Archive, and its buttons show only there. Settings and Look are in the side menu.
 
-**To update:** press Updates in the side menu, or download the zip below and replace the old `Tweet Browser` folder.
+**To update:** press Update in the side menu, or download the zip below and replace the old `Tweet Browser` folder.
