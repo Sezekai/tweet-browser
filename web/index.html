@@ -939,6 +939,7 @@ addEventListener("keydown",e=>{if(!VW.open||$("#ssd").open||$("#kbd").open||$("#
  else if(isv&&(k=="9"||k=="0")){stop();el.currentTime=Math.max(0,Math.min(el.duration||1e9,el.currentTime+(k=="9"?-5:5)));vPoke()}
  else if(k=="e"||k=="E"||k=="+"||k=="="){stop();vZoomAt(0,0,1.25)}
  else if(k=="q"||k=="Q"||k=="-"||k=="_"){stop();vZoomAt(0,0,.8)}
+ else if(k=="Escape"){stop();VWD.close()}
  else if((k=="h"||k=="H")&&!e.repeat){stop();VWD.classList.toggle("hideui");vPoke()}
  else if((k=="b"||k=="B")&&!e.repeat){stop();vBg()}
  else if(/^[wasd]$/i.test(k)&&!e.shiftKey&&VW.z.s>1){stop();const l=k.toLowerCase(),st=80;if(l=="w")VW.z.y+=st;else if(l=="s")VW.z.y-=st;else if(l=="a")VW.z.x+=st;else VW.z.x-=st;vApply()}},true);

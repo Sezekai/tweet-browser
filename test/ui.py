@@ -126,7 +126,7 @@ async def main():
         ck('that like reached X',rid in ctl('state')['likes'])
         await ui.keyboard.press('Escape'); ck('Esc closes it, feed is where it was',await E("[LVT.host=='',scrollY]")==[True,y0],[y0,await E("scrollY")])
         await asyncio.sleep(.3); await E("scrollTo(0,document.documentElement.scrollHeight)"); ck('feed still loads more after',await until(f"LVT.cur.items.length>{n0}"),[n0]+await E("(c=>[c.f.kind,c.items.length,c.end,c.busy,c.none,c.stuck,c.err,c.stale,!!c.pend,shown,view.length,scrollY,document.querySelector('#sort').value,lvf.innerText.slice(0,40)])(LVT.cur)"))
-        t0=time.time(); await ui.click('[data-go=bookmarks]'); ck('another feed opens',await until("LVT.cur.f.kind=='bookmarks'&&LVT.cur.items.length>=20"),'%.2fs'%(time.time()-t0)); ck('without loading X again',ctl('state')['pages']==p0,ctl('state')['pages']-p0)
+        t0=time.time(); await ui.click('[data-go=bookmarks]'); ck('another feed opens',await until("LVT.cur.f.kind=='bookmarks'&&LVT.cur.items.length>=20"),'%.2fs'%(time.time()-t0)); ck('without loading X again (the buttons page may start meanwhile)',ctl('state')['pages']<=p0+1,ctl('state')['pages']-p0)
         ctl('limit/1'); await ui.click('[data-go=likes]'); ck('slow-down message',await until("lvt.innerText.includes('slow down')",25),await E("lvt.innerText")); ctl('limit/0'); await ui.click('[data-go=bookmarks]'); ck('other pages are not held up by it',await until("LVT.cur.f.kind=='bookmarks'&&!LVT.cur.err&&!LVT.cur.busy",5))
         await ui.keyboard.press('m'); ck('side menu hides',await E("!document.body.classList.contains('rail')")); await ui.keyboard.press('m')
         # old features beside it
@@ -170,6 +170,9 @@ async def main():
         t0=time.time(); await E("LVT.open({kind:'profile',id:'dan'})"); ck('no loading bar left over from the page before',await until("LVT.cur.items.length==20&&!document.querySelector('#lvf .pb')",3)); await E("scrollTo(0,document.documentElement.scrollHeight)"); ck('a short profile: knows it is finished',await until("LVT.cur.end&&!document.querySelector('#lvf .pb')",8),['%.1fs'%(time.time()-t0)]+await E("(c=>[c.f.kind,c.f.id,c.items.length,c.end,c.busy,c.none,c.stuck,c.err,c.stale,c.resumed,shown,view.length,document.querySelector('#sort').value,lvf.innerText.slice(0,40)])(LVT.cur)"))
         await ui.click('[data-go=following]'); await until("LVT.cur.f.kind=='following'"); gid=await E("(view.find(t=>t.media.length==1&&t.media[0].type=='animated_gif')||{}).id"); await E(f"while(!document.querySelector('#feed article[data-id=\"{gid}\"]'))more();document.querySelector('#feed article[data-id=\"{gid}\"]').scrollIntoView({{block:'center'}})"); await asyncio.sleep(.5); await ui.click(f'#feed article[data-id="{gid}"] [data-t=save]'); ck('GIF saved',await until(f"svp.innerText.includes('Finished')&&svp.innerText.includes('1 saved')",40),await E("svp.innerText"))
         if sv:
+            for _ in range(200):
+                if os.path.exists(os.path.join(sv,gid+'.gif')): break
+                await asyncio.sleep(.2)
             gb=open(os.path.join(sv,gid+'.gif'),'rb').read(); import struct; ck('  a real .gif, 24 frames, right size',gb[:6]==b'GIF89a' and struct.unpack('<HH',gb[6:10])==(160,120) and gb.count(b'\x21\xf9\x04')==24,[len(gb),gb.count(b'\x21\xf9\x04')])
         await ui.click('[data-go=downloads]'); ck('Downloads lists them, newest first',await until("document.querySelectorAll('#dll .prw').length>=2") and await E(f"document.querySelector('#dll .prw b').innerText=='{gid}.gif'")); await ui.screenshot(path=D+'/p-downloads.png'); await ui.click('[data-go=settings]'); ck('Settings',await E("pane.innerText.includes('Open tweets in')")); await ui.screenshot(path=D+'/p-settings.png'); await ui.keyboard.press('Escape'); ck('closes',await E("pane.hidden"))
         ck('top strip matches the theme',await E("getComputedStyle(tstrip).backgroundColor==getComputedStyle(document.body).backgroundColor"))
@@ -185,7 +188,7 @@ async def main():
         ck('  at the end it stops, no going round',await E("VW.ti==VW.src.map(t=>vMedia(t).length>0).lastIndexOf(true)&&document.querySelector('#vbn').disabled"),await E("[VW.ti,VW.src.length]"))
         ck('viewer: one bar along the top',await E("(r=>r.top<=1&&r.width>=innerWidth-2&&r.height>=30)(vtop.getBoundingClientRect())&&['#vbp','#vbn','#vss','#vx'].every(q=>vtop.contains(document.querySelector(q)))"))
         await ui.keyboard.press('h'); ck('  H hides it',await E("getComputedStyle(vtop).display=='none'")); await ui.keyboard.press('h'); await asyncio.sleep(.2); await ui.screenshot(path=D+'/q-viewer-bar.png')
-        await ui.keyboard.press('Escape'); ck('  closing it leaves the popup open',await E("!VW.open&&LVT.host=='pop'"))
+        await ui.keyboard.press('Escape'); ck('  closing it leaves the popup open',await until("!VW.open&&LVT.host=='pop'",3),await E("[VW.open,LVT.host,document.activeElement&&document.activeElement.id]"))
         y0=await E("thb.scrollTop"); s0=await E("scrollY"); await ui.mouse.move(200,500); await ui.mouse.wheel(0,700); await asyncio.sleep(.4)
         ck('the wheel beside the popup scrolls the popup, not the feed',await E("thb.scrollTop")>y0+300 and await E("scrollY")==s0,[y0,await E("thb.scrollTop"),s0,await E("scrollY")])
         await ui.keyboard.press('Escape')
@@ -213,7 +216,7 @@ async def main():
         await asyncio.sleep(.4); await ui.screenshot(path=D+'/q-viewer-replies.png'); n0=await E("VW.ti")
         for _ in range(9): await ui.keyboard.press('ArrowRight')
         ck('  it follows the viewer to the next tweet',await until("VW.src[VW.ti].id==LVT.th.id&&LVT.host=='vside'",5),await E("[VW.ti,VW.src[VW.ti].id,LVT.th.id]"))
-        await ui.keyboard.press('Escape'); ck('  closing the viewer puts it away',await E("LVT.host==''&&!vw.contains(thx)"))
+        await ui.keyboard.press('Escape'); ck('  closing the viewer puts it away',await until("!VW.open&&LVT.host==''&&!vw.contains(thx)",3),await E("[VW.open,LVT.host,vw.contains(thx),document.activeElement&&document.activeElement.id]"))
         await E("document.querySelector('#views [data-m=list]').click();scrollTo(0,0)"); await asyncio.sleep(.5)
         # right-click, then a letter
         sv=os.environ.get('TB_TEST_SAVE'); before=len(os.listdir(sv)) if sv else 0; pid=await E("view.find(t=>t.media.length==1&&t.media[0].type=='photo').id"); await E(f"while(!document.querySelector('#feed article[data-id=\"{pid}\"]'))more();document.querySelector('#feed article[data-id=\"{pid}\"]').scrollIntoView({{block:'center'}})"); await asyncio.sleep(.4)
@@ -245,7 +248,9 @@ async def main():
         ck('X page shown',vp is not None,[x.url for x in pgs()])
         if vp:
             cs=await vp.context.new_cdp_session(vp)
-            for t in ['mousePressed','mouseReleased']: await cs.send('Input.dispatchMouseEvent',{'type':t,'x':300,'y':300,'button':'back','buttons':0,'clickCount':1})
+            try:
+                for t in ['mousePressed','mouseReleased']: await cs.send('Input.dispatchMouseEvent',{'type':t,'x':300,'y':300,'button':'back','buttons':0,'clickCount':1})
+            except Exception: pass
             ck('  mouse back on its first page: back to the app',await until("!LVT.S().showing",4))
         # next start: last time's tweets show straight away, then the newest replace them
         await ui.click('[data-go=following]'); await until("LVT.cur.f.kind=='following'"); await asyncio.sleep(2); t0=time.time(); await ui.reload(); ck("starts on last time's tweets",await until("document.querySelectorAll('#feed article').length>5",5),'%.2fs'%(time.time()-t0)); ck('then gets the newest',await until("LVT.cur.items.length>=20&&!LVT.cur.stale&&!LVT.cur.busy"),await E("[LVT.cur.items.length,LVT.cur.err]"))
