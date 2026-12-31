@@ -234,7 +234,8 @@ if(window.xlive)(()=>{
  LV.thList=()=>th?th.items.filter(t=>t.media.length||t._q&&t._q.media&&t._q.media.length):[];
  const newThread=(id,h,t,c0)=>{const c={k:sv0.n+"|"+id,id,n:sv0.n,h:t?t.screen_name:h||c0&&c0.h||"",items:[],ids:new Map(),busy:true,end:false,y:0};if(t){const x={...t,_g:"",i:0};c.items.push(x);c.ids.set(id,x)}threads.delete(c.k);threads.set(c.k,c);if(threads.size>60)for(const k of threads.keys())if(!tabs.some(T=>T.th==k)&&k!=c.k){threads.delete(k);break}return c};
  function openThread(id,h,o={}){if(!me().signed)return say("Sign in to see replies.",true);closePane();const t=find(id),k=sv0.n+"|"+id,page=tabs[at].kind=="thread";if(th&&thOn()&&!o.back&&th.id!=id){th.y=TB.scrollTop;if(host!="side"||o.from)tstack.push(th.k)}if(!thOn())tstack=[];
-  let c=threads.get(k);const known=c&&!o.fresh&&!c.err;if(!known)c=newThread(id,h,t,c);
+  let c=threads.get(k);// a thread whose loading was overtaken by another one never got its answer: load it again
+  const known=c&&!o.fresh&&!c.err&&(c.got||S.th==c.k&&c.busy);if(!known)c=newThread(id,h,t,c);
   document.querySelectorAll("video").forEach(v=>{if(!v.paused&&!v.hasAttribute("data-gif")&&!v.closest("#vw"))v.pause()});th=c;thShow(page?"page":o.host||(host=="vside"?"vside":sv0.tm));drawThread();atY(c);TB.focus({preventScroll:true});if(!known)loadThread(c,!!o.fresh);else thNear();tabUi()}
  // One at a time on X's page: what you're looking at goes first, tabs opened behind wait their turn.
  async function loadThread(c,fresh,behind){if(behind&&th&&thOn()&&(th.busy||thBusy)&&th!=c){if(!thQ.includes(c))thQ.push(c);return}

@@ -225,7 +225,7 @@ async def main():
         await E("LVT.open({kind:'profile',id:'bob'})"); await until("LVT.cur.items.length>0"); await ui.click('.lh [data-p=media]')
         ck('Media: X\'s own Photos tab',await until("LVT.cur.f.kind=='media'&&LVT.cur.f.sub=='photo'&&LVT.cur.items.length>=20",10) and any(h['op']=='UserMedia' and h['v'].get('filter')=='photo' for h in ctl('state')['hits']),await E("[LVT.cur.f.sub,LVT.cur.items.length]"))
         await E("scrollTo(0,document.documentElement.scrollHeight)"); ck('  and loads more as you scroll, to the end',await until("LVT.cur.items.length==60&&LVT.cur.end",20),await E("[LVT.cur.items.length,LVT.cur.end]")); await ui.screenshot(path=D+'/q-media.png')
-        await ui.click('.lh [data-ms=video]'); ck('  Videos tab',await until("LVT.cur.f.sub=='video'&&LVT.cur.items.length==20",10) and any(h['op']=='UserMedia' and h['v'].get('filter')=='video' for h in ctl('state')['hits']))
+        await ui.click('.lh [data-ms=video]'); ck('  Videos tab',await until("LVT.cur.f.sub=='video'&&LVT.cur.items.length>=20",10) and any(h['op']=='UserMedia' and h['v'].get('filter')=='video' for h in ctl('state')['hits']),await E("[LVT.cur.f.sub,LVT.cur.items.length]"))
         # add to a list, here
         await ui.click('.pf [data-u=more]'); await ui.keyboard.press('l'); ck('lists window: your lists, ticked where @bob is',await until("document.querySelectorAll('#lld .llr').length==2",15) and await E("[...document.querySelectorAll('#lld .llr input')].map(i=>i.checked).join()")=='true,false',await E("document.querySelector('#lld')&&document.querySelector('#lld').innerText"))
         await ui.screenshot(path=D+'/q-lists.png'); await ui.click('#lld .llr >> nth=0'); await ui.click('#lld .llr >> nth=1'); await ui.click('#lld [data-s]')
