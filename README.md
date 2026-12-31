@@ -6,11 +6,14 @@ A Windows app for browsing X (Twitter): live feeds, lists and profiles you can s
 
 - **Two accounts,** each with its own separate sign-in. A switches.
 - **For you, Following, your lists, Explore, bookmarks, likes, profiles, search and replies.**
-- **Tabs:** middle-click a tweet, name or tag. **Tweets open** in a popup or a side panel (P switches).
+- **Tabs:** middle-click a tweet, name or tag. **Tweets open** in a popup or a side panel (P switches), or beside a picture in the viewer (R).
+- **Views:** list, grid, masonry and a media wall (every picture and video on its own). Grid, masonry and the wall can have margins.
 - **Sort** by X's order, newest, most liked, retweeted, viewed, replied or bookmarked. **Filter** by retweets, media, photos, videos, replies, quotes, minimum likes or views, date and words. Each feed and each list remembers its own.
 - **Load more:** 100, 500, 2,000 or everything X will give, with progress and Stop. Sorting covers what is loaded.
 - **Best of all time** on a profile looks through all their posts with X's search.
-- **Like, bookmark, follow, mute, block.** It doesn't post, reply, quote or message.
+- **Like, bookmark, follow, mute, block, add to lists.** It doesn't post, reply, quote or message.
+- **Right-click** a picture or tweet, then a letter: V saves that picture or video.
+- **F3** shows X's hidden pages exactly as the app sees them, to check why something isn't loading.
 - **Save as** for pictures (full size) and videos (best quality), with X's own file names. GIFs are saved as real .gif files. **Downloads** keeps the history.
 - **Problems** lists anything that didn't work, what it was about and why, with Try again.
 - **Replies** are joined up as on X, with similar tweets kept separate.

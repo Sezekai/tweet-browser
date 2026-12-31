@@ -1,16 +1,15 @@
-Faster, tabs, a side panel, Explore, and the loading problems fixed.
+Loading fixed in more places, the viewer reworked, a media wall, lists, and F3 to see what the app sees.
 
-- **Why it was slow:** with Windows display scaling at 125%, X's hidden page was slowed to 2 frames a second. It now runs at full speed at any scaling. Opening and closing tweets is about 6 times quicker too.
-- **Loading:** no more loading bar when there's nothing left, or left over from the page before. "Show more replies" loads them right there.
-- **Tabs:** middle-click a tweet, name or tag, or right-click and choose Open in a new tab. Ctrl+Tab switches, Ctrl+W closes.
-- **Side panel:** tweets can open on the right instead of in a popup (button at the top, or P).
-- **Going back** from a picture, popup or tab puts you exactly where you were. The mouse's back button closes one thing at a time.
-- **Viewer:** shows replies, likes, bookmarks and views, and you can like and bookmark there.
-- **More than 4 pictures** in a tweet all show.
-- **Explore,** with what's trending.
-- **GIFs save as .gif,** and Downloads shows everything you've saved.
-- **Problems** lists what didn't work, which tweet or person it was about, and why, with Try again.
-- **Browser button** on every tweet and page. Middle-click opens it in the background.
-- Red hearts and blue bookmarks, filled in. Buttons light up under the mouse. The top strip matches your theme. Files is now Archive, and its buttons show only there. Settings and Look are in the side menu.
+- **Best of all time** now loads all the matching tweets (up to 500 by itself, then "Load all"). It used to stop after X's first few, because X's search sends a handful at a time with empty pages in between.
+- **Loading more** works in every order, not only X's. If X's page stalls, the app nudges it the way scrolling would, and waits while X shows its spinner.
+- **Media** on a profile uses X's own Photos and Videos tabs, with Both as a third choice.
+- **F3** shows X's hidden pages live, exactly as the app sees them (Settings has it too).
+- **Popups:** pictures and videos open in the viewer again, and the viewer goes through only that popup's. The mouse wheel anywhere scrolls the popup.
+- **Viewer:** one bar along the top with all its buttons, hidden with H. R shows the tweet and its replies on the right. It stops at the last picture (Settings can make it go round).
+- **Videos** pause when they leave the screen, or when another tweet or the viewer opens. Dragging on a playing video in the grid no longer pauses it.
+- **Media wall:** a new view with every picture and video as its own tile. Grid, masonry and the wall can have margins.
+- **Lists:** add someone to your lists, or take them off, without going to X.
+- **Right-click, then a letter:** V saves that picture or video, A saves all, O opens, T new tab, B browser, C copies the link, L lists.
+- The list view is 20% wider. Explore's trends are one per row in the list view. Clicking the same tweet again closes the side panel. The mouse's back button on X's own page returns to the app from its first page.
 
 **To update:** press Update in the side menu, or download the zip below and replace the old `Tweet Browser` folder.

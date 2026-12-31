@@ -15,6 +15,9 @@
 - **Going back puts the tweet exactly where it was,** from the viewer, a popup, the side panel or another tab.
 - **Archive tweets can't be liked or bookmarked,** and archive-only controls show only on the Archive page.
 - **X's hidden pages draw to memory, never on screen.** One visible dot could round away at 125% scaling, and Windows then slowed X to 2 frames a second.
+- **Every order keeps loading as you scroll,** not only X's own. Best of all time fetches up to 500 by itself, since X's search sends a few at a time with empty pages in between.
+- **Media** uses X's own Photos and Videos tabs; Both uses X's search.
+- **Add to lists** reads X's own Lists window out of sight and presses it; if that can't be read, X's page opens instead.
 - **No generic errors:** each names the tweet or person, the reason, and can be tried again.
 
 ## Where it differs from STANDARDS.md and DESIGN.md

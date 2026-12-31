@@ -90,6 +90,9 @@ on('x:hide', () => live.hide());
 on('x:open', (n, f, token, fresh) => live.open(n, f, token, fresh));
 on('x:more', (n, kind) => live.more(n, kind));
 on('x:act', (n, what, id, h) => live.act(n, what, id, h));
+on('x:lists', (n, h, changes) => live.memberships(n, String(h || ''), changes));
+on('x:peek', (n, kind, on) => live.peek(n, kind, !!on));
+on('x:peekScroll', (dy) => live.peekScroll(dy));
 on('x:report', () => {
   const r = { app: app.getVersion(), electron: process.versions.electron, system: process.platform + ' ' + require('os').release(), ...live.report(), log: logLines.slice(-150) };
   clipboard.writeText('```json\n' + JSON.stringify(r, null, 1) + '\n```'); return true;
@@ -108,9 +111,10 @@ on('web:open', (url, behind) => {
   return shell.openExternal(u.href, { activate: !behind });
 });
 // The window's own top strip takes the theme's colours.
-on('win:bar', (color, symbolColor) => {
+on('win:bar', (color, symbolColor, temp) => {
   if (!/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(symbolColor)) return;
   try { WIN.setTitleBarOverlay({ color, symbolColor, height: 36 }); WIN.setBackgroundColor(color); } catch {}
+  if (temp) return;
   const s = readSettings(); if (!s.bar || s.bar[0] !== color || s.bar[1] !== symbolColor) { s.bar = [color, symbolColor]; writeAtomic(settingsFile(), JSON.stringify(s)); }
 });
 on('win:full', () => !!WIN && WIN.isFullScreen());
@@ -192,6 +196,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   setUpLive(win);
+  win.on('app-command', (_e, cmd) => { if (cmd === 'browser-backward' && live && live.showing) live.viewBack(); });
   win.on('close', (e) => { if (live && live.pending && !leaving) { e.preventDefault(); app.quit(); } });
   win.on('closed', () => { WIN = null; live.end(); saver.gif.end(); });
   ['enter-full-screen', 'leave-full-screen'].forEach((e) => win.on(e, () => { send('win:full', win.isFullScreen()); live.layout(); }));

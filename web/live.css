@@ -99,3 +99,14 @@ header{top:var(--bar)}body.strip header{background:var(--bg);-webkit-backdrop-fi
 #vcap .lv{margin:6px 0 0 -8px}#vcap .lv button,#vcap .lv span{color:#d4d8de}#vcap .lv button:hover{background:#fff2}#vcap [data-t=thread]{cursor:pointer}
 #lvt .ghost{margin-left:8px;padding:3px 10px}
 html::-webkit-scrollbar-track{margin-top:var(--bar)}
+/* 2.3: keys in menus, the viewer's replies panel, lists, F3 */
+.mnu button span{flex:1}.mnu kbd{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:3px 6px;margin-left:12px}
+#thx.vside{z-index:6;position:absolute;right:0;top:var(--vtoph,0px);bottom:0;width:var(--vrw);border-left:1px solid var(--line);border-radius:0;transform:none;left:auto}#vw.hideui #thx.vside{top:0}
+#vw.vrep #vcap{max-width:min(calc(100% - var(--vrw) - 40px),var(--capmax,9999px))}#vw.vrep #vctl{left:calc((100% - var(--vrw))/2)}
+#vrep[aria-pressed=true]{background:#ffffff2e!important;border-color:#fff9!important}
+.llw{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,520px);overflow:auto;margin:-4px 0 10px}.llr{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer}.llr:hover{background:var(--chip)}.llr input{width:18px;height:18px;accent-color:var(--acc);flex:none}.llr .g{display:flex;flex-direction:column;min-width:0}.llr .count{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.multi) .trs{grid-template-columns:1fr}body:not(.multi) .trc{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:10px}body:not(.multi) .trc b{order:-1}
+#peek{position:fixed;right:0;top:var(--bar);bottom:0;width:380px;z-index:46;background:var(--bg);color:var(--ink);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;box-shadow:-8px 0 28px #0004}#peek[hidden]{display:none}
+#peek .dh{padding:10px 0 0;display:flex;align-items:center;gap:8px}#pki{min-height:34px;overflow-wrap:anywhere}#pki b{color:var(--ink);font-weight:600}
+#pkb{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}#pkb img{width:100%;display:block}#pkn{margin:0}
+
