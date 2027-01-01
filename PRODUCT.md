@@ -18,6 +18,8 @@
 - **Every order keeps loading as you scroll,** not only X's own. Best of all time fetches up to 500 by itself, since X's search sends a few at a time with empty pages in between.
 - **Media** uses X's own Photos and Videos tabs; Both uses X's search.
 - **Add to lists** reads X's own Lists window out of sight and presses it; if that can't be read, X's page opens instead.
+- **Long tweets as on X:** cut past 280 (X's counting: most non-Latin letters and emoji count 2, links 23) at a word, with Show more opening it in place. At most 4 pictures until then, the 4th marked +N. The open tweet itself is never cut.
+- **Translation as on X:** tweets, quotes and bios not in English are shown in English, marked "Translated from … by Google", with Show original. X's own language tag decides; bios are checked by Google. Each text goes once: answers are kept in translations.json.
 - **No generic errors:** each names the tweet or person, the reason, and can be tried again.
 
 ## Where it differs from STANDARDS.md and DESIGN.md

@@ -33,7 +33,7 @@ jobs:
         run: |
           pip install playwright
           $t = "$env:RUNNER_TEMP\ui"; New-Item -ItemType Directory -Force "$t\data", "$t\save", "$t\shots" | Out-Null
-          $env:TB_DATA = "$t\data"; $env:TB_X_ORIGIN = "http://localhost:8770"; $env:TB_MEDIA_HOST = "localhost:8770"; $env:TB_TEST_SAVE = "$t\save"
+          $env:TB_DATA = "$t\data"; $env:TB_X_ORIGIN = "http://localhost:8770"; $env:TB_MEDIA_HOST = "localhost:8770"; $env:TB_TR_URL = "http://localhost:8770/translate_a/t"; $env:TB_TEST_SAVE = "$t\save"
           $fake = Start-Process node -ArgumentList "test/serve.js", "8770" -PassThru -NoNewWindow
           $app = Start-Process "node_modules\electron\dist\electron.exe" -ArgumentList ".", "--remote-debugging-port=9333" -PassThru
           Start-Sleep 12

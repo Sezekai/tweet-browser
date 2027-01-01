@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, shell, Menu, net, dialog, clipboard } = require('electron');
 const { XLive } = require('./lib/xlive');
 const { Saver, GifMaker } = require('./lib/save');
+const { Translator } = require('./lib/translate');
+let translator = null;
 const { AppUpdater, newer } = require('./lib/app-updater');
 const path = require('path');
 const fs = require('fs');
@@ -78,6 +80,7 @@ function setUpLive(win) {
   // Tests can't press buttons in a Windows dialog, so they name the folder instead.
   const testDir = app.isPackaged ? '' : process.env.TB_TEST_SAVE;
   const dlg = !testDir ? dialog : { showSaveDialog: async (_w, o) => ({ filePath: path.join(testDir, path.basename(o.defaultPath)) }), showOpenDialog: async () => ({ filePaths: [testDir] }) };
+  translator = new Translator(DIR, { fetch: (u, o) => net.fetch(u, o), log, url: !app.isPackaged && process.env.TB_TR_URL ? process.env.TB_TR_URL : undefined });
   saver = new Saver({ gif: new GifMaker(BrowserWindow), histFile: path.join(DIR, 'downloads.json'), win: () => WIN, dialog: dlg, shell, net, send, log, testHosts: app.isPackaged ? '' : process.env.TB_MEDIA_HOST,
     folder: (d) => { const s = readSettings(); if (d === undefined) return s.saveFolder || app.getPath('downloads'); s.saveFolder = d; writeAtomic(settingsFile(), JSON.stringify(s)); } });
 }
@@ -90,6 +93,7 @@ on('x:hide', () => live.hide());
 on('x:open', (n, f, token, fresh) => live.open(n, f, token, fresh));
 on('x:more', (n, kind) => live.more(n, kind));
 on('x:act', (n, what, id, h) => live.act(n, what, id, h));
+on('tr:get', (list) => (translator ? translator.get(list) : []));
 on('x:lists', (n, h, changes) => live.memberships(n, String(h || ''), changes));
 on('x:peek', (n, kind, on) => live.peek(n, kind, !!on));
 on('x:peekScroll', (dy) => live.peekScroll(dy));

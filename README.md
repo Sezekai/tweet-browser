@@ -12,6 +12,8 @@ A Windows app for browsing X (Twitter): live feeds, lists and profiles you can s
 - **Load more:** 100, 500, 2,000 or everything X will give, with progress and Stop. Sorting covers what is loaded.
 - **Best of all time** on a profile looks through all their posts with X's search.
 - **Like, bookmark, follow, mute, block, add to lists.** It doesn't post, reply, quote or message.
+- **Long tweets** are cut like on X, with Show more; past 4 pictures too.
+- **Other languages** show in English automatically, with Show original (through Google Translate; can be turned off in Settings).
 - **Right-click** a picture or tweet, then a letter: V saves that picture or video.
 - **F3** shows X's hidden pages exactly as the app sees them, to check why something isn't loading.
 - **Save as** for pictures (full size) and videos (best quality), with X's own file names. GIFs are saved as real .gif files. **Downloads** keeps the history.

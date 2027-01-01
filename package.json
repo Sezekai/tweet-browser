@@ -1,7 +1,7 @@
 {
   "name": "tweet-browser",
   "productName": "Tweet Browser",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Browse X live, plus your exports and archive offline",
   "main": "main.js",
   "scripts": {
